@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Water Intake Tracker</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #eef7ff; color: #1a202c; margin: 0; padding: 0; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+    .container { width: min(480px, 100%); background: #fff; border-radius: 18px; box-shadow: 0 20px 55px rgba(15, 23, 42, 0.12); padding: 28px; }
+    h1 { margin-top: 0; color: #0f172a; }
+    .stats { display: grid; gap: 10px; margin: 16px 0; }
+    .stat { background: #f8fafc; padding: 14px 16px; border-radius: 14px; border: 1px solid #e2e8f0; }
+    .buttons { display: flex; gap: 10px; flex-wrap: wrap; }
+    button { border: none; border-radius: 12px; padding: 12px 16px; font-size: 1rem; cursor: pointer; transition: transform .14s ease; }
+    button:hover { transform: translateY(-1px); }
+    button.primary { background: #2563eb; color: white; }
+    button.secondary { background: #e2e8f0; color: #344e86; }
+    input[type=number] { width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid #cbd5e1; font-size: 1rem; }
+    .progress-wrap { background: #e2e8f0; border-radius: 18px; overflow: hidden; height: 24px; margin-top: 12px; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, #2563eb, #7c3aed); width: 0%; transition: width 0.3s ease; }
+    .footer { margin-top: 20px; font-size: 0.92rem; color: #475569; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Water Intake Tracker</h1>
+    <div class="stats">
+      <div class="stat"><strong>Daily Goal:</strong> <span id="goalValue">3000</span> ml</div>
+      <div class="stat"><strong>Consumed:</strong> <span id="consumedValue">0</span> ml</div>
+      <div class="stat"><strong>Remaining:</strong> <span id="remainingValue">3000</span> ml</div>
+    </div>
+
+    <label for="amountInput">Add water intake (ml)</label>
+    <input id="amountInput" type="number" min="1" step="50" placeholder="Enter amount in ml" />
+
+    <div class="buttons">
+      <button class="primary" id="addButton">Add Intake</button>
+      <button class="secondary" id="resetButton">Reset Today</button>
+    </div>
+
+    <div class="progress-wrap">
+      <div id="progressBar" class="progress-fill"></div>
+    </div>
+
+    <div class="footer">
+      <p id="statusText">Keep yourself hydrated! Add your water intake to track daily progress.</p>
+    </div>
+  </div>
+
+  <script>
+    const goal = 3000;
+    const storageKey = 'waterIntakeTracker';
+    const todayKey = new Date().toISOString().slice(0, 10);
+
+    const amountInput = document.getElementById('amountInput');
+    const addButton = document.getElementById('addButton');
+    const resetButton = document.getElementById('resetButton');
+    const consumedValue = document.getElementById('consumedValue');
+    const remainingValue = document.getElementById('remainingValue');
+    const progressBar = document.getElementById('progressBar');
+    const statusText = document.getElementById('statusText');
+
+    function loadState() {
+      const stored = JSON.parse(localStorage.getItem(storageKey) || '{}');
+      return stored[todayKey] || { total: 0 };
+    }
+
+    function saveState(state) {
+      const stored = JSON.parse(localStorage.getItem(storageKey) || '{}');
+      stored[todayKey] = state;
+      localStorage.setItem(storageKey, JSON.stringify(stored));
+    }
+
+    function updateDisplay() {
+      const state = loadState();
+      const remaining = Math.max(goal - state.total, 0);
+      const progress = Math.min((state.total / goal) * 100, 100);
+
+      consumedValue.textContent = state.total;
+      remainingValue.textContent = remaining;
+      progressBar.style.width = `${progress}%`;
+
+      if (state.total >= goal) {
+        statusText.textContent = '🎉 Great job! You reached your daily goal.';
+      } else if (state.total > 0) {
+        statusText.textContent = 'Keep going! Every sip counts.';
+      } else {
+        statusText.textContent = 'Keep yourself hydrated! Add your water intake to track daily progress.';
+      }
+    }
+
+    function addWater() {
+      const amount = Number(amountInput.value);
+      if (!amount || amount <= 0) {
+        alert('Please enter a positive amount in ml.');
+        return;
+      }
+
+      const state = loadState();
+      state.total += amount;
+      saveState(state);
+      amountInput.value = '';
+      updateDisplay();
+    }
+
+    function resetToday() {
+      if (confirm('Reset today\'s water intake?')) {
+        saveState({ total: 0 });
+        updateDisplay();
+      }
+    }
+
+    addButton.addEventListener('click', addWater);
+    resetButton.addEventListener('click', resetToday);
+    amountInput.addEventListener('keypress', event => {
+      if (event.key === 'Enter') addWater();
+    });
+
+    updateDisplay();
+  </script>
+</body>
+</html>
